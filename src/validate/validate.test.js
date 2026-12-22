@@ -1,5 +1,5 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { cwd } from "node:process";
 import { pathToFileURL } from "node:url";
 import { describe, test, beforeAll, afterAll, expect } from "vitest";
@@ -164,7 +164,7 @@ describe("jsonSchemaValidate", () => {
         .use(rejsonStringify)
         .process(file);
 
-      const schemaPath = relative(cwd(), join(directory, "person.schema.json"));
+      const schemaPath = relative(cwd(), join(directory, "person.schema.json")).replaceAll(sep, "/");
       expect(file.messages.map((message) => message.reason)).to.eql([`Fails the constraint at '${schemaPath}#/properties/age/minimum'`]);
     });
   });
