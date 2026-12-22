@@ -1,5 +1,5 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { cwd } from "node:process";
 import { describe, test, beforeAll, afterAll, expect } from "vitest";
 import { VFile } from "vfile";
@@ -25,8 +25,9 @@ describe("reference-without-target", () => {
     await rm(directory, { recursive: true, force: true });
   });
 
+  // A reference's location is a URL, so its separators are `/` on every platform
   /** @type (name: string) => string */
-  const fromWorkingDirectory = (name) => relative(cwd(), join(directory, name));
+  const fromWorkingDirectory = (name) => relative(cwd(), join(directory, name)).split(sep).join("/");
 
   /** @type (json: string) => Promise<VFile> */
   const lint = async (json) => {
