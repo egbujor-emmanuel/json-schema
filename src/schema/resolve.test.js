@@ -1,7 +1,7 @@
 import { toId } from "../identifiers.js";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { cwd } from "node:process";
 import { pathToFileURL } from "node:url";
 import { describe, test, beforeEach, beforeAll, afterAll, expect } from "vitest";
@@ -712,7 +712,7 @@ describe("jsonSchemaResolve", () => {
         }
       }`, { path: "/folder/root.json" });
 
-      expect(file.messages.map((message) => message.reason)).to.eql([`The 'foo' anchor is already defined in '${relative(cwd(), "/folder/root.json")}'`]);
+      expect(file.messages.map((message) => message.reason)).to.eql([`The 'foo' anchor is already defined in '${relative(cwd(), "/folder/root.json").replaceAll(sep, "/")}'`]);
     });
   });
 
