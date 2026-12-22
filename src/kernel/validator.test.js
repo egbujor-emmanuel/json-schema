@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { cwd } from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, test, beforeEach, beforeAll, afterAll, expect } from "vitest";
@@ -1697,7 +1697,7 @@ describe("Validator", () => {
       const restored = restore(jsonSchema, serialized, { uri: moved });
       expect(restored.uri).to.equal(`${moved}#`);
       const result = validatorFor(restored, { output: BASIC })({ foo: "x" });
-      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`moved/${otherName}#/type`]);
+      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", otherName).replaceAll(sep, "/")}#/type`]);
     });
 
     test("without where it is, its URIs stay relative", async () => {
