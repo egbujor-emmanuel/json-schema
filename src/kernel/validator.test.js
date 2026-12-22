@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative, sep } from "node:path";
+import { join, posix, relative, resolve, sep } from "node:path";
 import { cwd } from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, test, beforeEach, beforeAll, afterAll, expect } from "vitest";
@@ -1693,11 +1693,13 @@ describe("Validator", () => {
       const compiled = await compile(jsonSchema, await schemaFile({ properties: { foo: { $ref: otherName } } }));
       const serialized = JSON.parse(JSON.stringify(serialize(compiled)));
 
-      const moved = pathToFileURL(join(cwd(), "moved", "person.schema.json")).href;
+      const moved = pathToFileURL(resolve(cwd(), "moved", "person.schema.json")).href;
+      // A location is a URL, which separates with "/" on every platform
+      const { join } = posix;
       const restored = restore(jsonSchema, serialized, { uri: moved });
       expect(restored.uri).to.equal(`${moved}#`);
       const result = validatorFor(restored, { output: BASIC })({ foo: "x" });
-      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", otherName).replaceAll(sep, "/")}#/type`]);
+      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", otherName)}#/type`]);
     });
 
     test("without where it is, its URIs stay relative", async () => {
