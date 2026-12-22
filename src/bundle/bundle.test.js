@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { cwd } from "node:process";
 import { pathToFileURL } from "node:url";
 import { describe, test, beforeAll, expect } from "vitest";
@@ -439,13 +439,13 @@ describe("bundle", () => {
     });
 
     test("a relative path is resolved against the working directory", async () => {
-      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "main.schema.json"))}`;
+      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "main.schema.json")).replaceAll(sep, "/")}`;
 
       expect(await bundle(fileJsonSchema, path, { id })).to.eql(await bundle(fileJsonSchema, fileUri("main.schema.json"), { id }));
     });
 
     test("a relative path in externalSchemas is resolved against the working directory", async () => {
-      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "string.schema.json"))}`;
+      const path = `./${relative(cwd(), join(import.meta.dirname, "file-schemas", "string.schema.json")).replaceAll(sep, "/")}`;
       const bundled = /** @type Record<string, Json> */ (await bundle(fileJsonSchema, fileUri("main.schema.json"), { externalSchemas: [path] }));
 
       expect(bundled.$defs).to.equal(undefined);
