@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -296,7 +296,8 @@ describe("lint", () => {
     let directory;
 
     beforeAll(async () => {
-      directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+      // A file's location is its real path, where Windows's short names are long
+      directory = await realpath(await mkdtemp(join(tmpdir(), "json-schema-")));
     });
 
     afterAll(async () => {

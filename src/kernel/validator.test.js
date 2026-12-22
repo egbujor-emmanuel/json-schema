@@ -1,6 +1,6 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { cwd } from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, test, beforeEach, beforeAll, afterAll, expect } from "vitest";
@@ -376,7 +376,8 @@ describe("Validator", () => {
   };
 
   beforeAll(async () => {
-    directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+    // A file's location is its real path, where Windows's short names are long
+    directory = await realpath(await mkdtemp(join(tmpdir(), "json-schema-")));
   });
 
   afterAll(async () => {
@@ -740,6 +741,11 @@ describe("Validator", () => {
       });
     });
 
+    /** A file's location is a URL's path, which is separated by `/` on any system */
+    const fromWorkingDirectory = (/** @type string */ uri) => relative(cwd(), fileURLToPath(uri))
+      .split(sep)
+      .join("/");
+
     // A file's location would reveal where the schemas are on the machine
     test("a location in a file is relative to the working directory", async () => {
       const other = await schemaFile({ type: "number" });
@@ -748,8 +754,8 @@ describe("Validator", () => {
         properties: { foo: { type: "number" }, bar: { $ref: otherName } }
       });
       const compiled = await compile(jsonSchema, main);
-      const mainPath = relative(cwd(), fileURLToPath(main));
-      const otherPath = relative(cwd(), fileURLToPath(other));
+      const mainPath = fromWorkingDirectory(main);
+      const otherPath = fromWorkingDirectory(other);
 
       const basic = validatorFor(compiled, { output: BASIC })({ foo: "x", bar: "y" });
       expect(basic.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([
@@ -785,7 +791,7 @@ describe("Validator", () => {
       const result = validatorFor(compiled, { output: BASIC })({ foo: "x", bar: "y" });
       expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([
         "https://example.com/mixed#/type",
-        `${relative(cwd(), fileURLToPath(main))}#/properties/bar/type`
+        `${fromWorkingDirectory(main)}#/properties/bar/type`
       ]);
     });
 
