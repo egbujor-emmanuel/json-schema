@@ -105,9 +105,11 @@ const resolveFile = async (schema) => {
   });
   const session = new Hyperjump({ ...jsonSchema, registry });
 
-  const file = new VFile({ path: "/schemas/a.schema.json", value: JSON.stringify(schema) });
+  // The document's URL is given, because a path is a different URL on
+  // each platform
+  const file = new VFile({ value: JSON.stringify(schema) });
   const processor = unified()
-    .use(rejsonParse)
+    .use(rejsonParse, { url: "file:///schemas/a.schema.json" })
     .use(jsonSchemaResolve, { session });
   const tree = /** @type JsonSchemaDocumentNode */ (/** @type unknown */ (await processor.run(processor.parse(file), file)));
   return { tree, file };
