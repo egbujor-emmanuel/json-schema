@@ -1,6 +1,7 @@
+import { realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { cwd } from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, test, beforeEach, beforeAll, afterAll, expect } from "vitest";
@@ -376,7 +377,7 @@ describe("Validator", () => {
   };
 
   beforeAll(async () => {
-    directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+    directory = await mkdtemp(join(realpathSync.native(tmpdir()), "json-schema-"));
   });
 
   afterAll(async () => {
@@ -748,8 +749,8 @@ describe("Validator", () => {
         properties: { foo: { type: "number" }, bar: { $ref: otherName } }
       });
       const compiled = await compile(jsonSchema, main);
-      const mainPath = relative(cwd(), fileURLToPath(main));
-      const otherPath = relative(cwd(), fileURLToPath(other));
+      const mainPath = relative(cwd(), fileURLToPath(main)).replaceAll(sep, "/");
+      const otherPath = relative(cwd(), fileURLToPath(other)).replaceAll(sep, "/");
 
       const basic = validatorFor(compiled, { output: BASIC })({ foo: "x", bar: "y" });
       expect(basic.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([
@@ -785,7 +786,7 @@ describe("Validator", () => {
       const result = validatorFor(compiled, { output: BASIC })({ foo: "x", bar: "y" });
       expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([
         "https://example.com/mixed#/type",
-        `${relative(cwd(), fileURLToPath(main))}#/properties/bar/type`
+        `${relative(cwd(), fileURLToPath(main)).replaceAll(sep, "/")}#/properties/bar/type`
       ]);
     });
 

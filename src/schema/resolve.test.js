@@ -1,4 +1,5 @@
 import { toId } from "../identifiers.js";
+import { realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -1230,7 +1231,7 @@ describe("jsonSchemaResolve", () => {
     };
 
     beforeAll(async () => {
-      directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+      directory = await mkdtemp(join(realpathSync.native(tmpdir()), "json-schema-"));
     });
 
     afterAll(async () => {
