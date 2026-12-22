@@ -1,5 +1,3 @@
-import { resolve as resolvePath } from "node:path";
-import { pathToFileURL } from "node:url";
 import { describe, test, expect } from "vitest";
 import { unified } from "unified";
 import { VFile } from "vfile";
@@ -20,8 +18,6 @@ import { documentForLint, schemaAt } from "./document.js";
 
 const draft2020 = "https://json-schema.org/draft/2020-12/schema";
 const other = "https://example.com/other";
-const schemaPath = "/schemas/a.schema.json";
-const schemaUri = pathToFileURL(resolvePath(schemaPath)).href;
 
 describe("documentForLint", () => {
   test("without a session, there's no document", async () => {
@@ -45,7 +41,7 @@ describe("documentForLint", () => {
 
   test("a reference that finds nothing", async () => {
     const document = await resolve({ $schema: draft2020, $ref: "#/$defs/nope" });
-    expect(document.found.get(`${schemaUri}#/$defs/nope`)?.status).to.equal("missing");
+    expect(document.found.get("file:///schemas/a.schema.json#/$defs/nope")?.status).to.equal("missing");
   });
 
   test("the identifier of what a reference finds by where it is", async () => {
@@ -72,11 +68,11 @@ describe("documentForLint", () => {
       markOtherReferences(tree);
       const document = /** @type LintDocument */ (await documentForLint(tree, file));
 
-      expect(document.found.get(`${schemaUri}#/x-things/a`)).toMatchObject({
+      expect(document.found.get("file:///schemas/a.schema.json#/x-things/a")).toMatchObject({
         status: "not-a-schema",
-        node: { type: "json", jsonType: "object", location: `${schemaUri}#/x-things/a` }
+        node: { type: "json", jsonType: "object", location: "file:///schemas/a.schema.json#/x-things/a" }
       });
-      expect(schemaAt(document, `${schemaUri}#/x-things/a`)).to.equal(undefined);
+      expect(schemaAt(document, "file:///schemas/a.schema.json#/x-things/a")).to.equal(undefined);
     });
 
     test("the schemas in the document it reaches are lowered", async () => {
@@ -94,7 +90,7 @@ describe("documentForLint", () => {
       const { tree, file } = await resolveFile({ "$schema": draft2020, "x-uses": { $ref: "#/x-things/nope" } });
       markOtherReferences(tree);
       const document = /** @type LintDocument */ (await documentForLint(tree, file));
-      expect(document.found.get(`${schemaUri}#/x-things/nope`)?.status).to.equal("missing");
+      expect(document.found.get("file:///schemas/a.schema.json#/x-things/nope")?.status).to.equal("missing");
     });
   });
 });
@@ -109,9 +105,9 @@ const resolveFile = async (schema) => {
   });
   const session = new Hyperjump({ ...jsonSchema, registry });
 
-  const file = new VFile({ path: schemaPath, value: JSON.stringify(schema) });
+  const file = new VFile({ value: JSON.stringify(schema) });
   const processor = unified()
-    .use(rejsonParse)
+    .use(rejsonParse, { url: "file:///schemas/a.schema.json" })
     .use(jsonSchemaResolve, { session });
   const tree = /** @type JsonSchemaDocumentNode */ (/** @type unknown */ (await processor.run(processor.parse(file), file)));
   return { tree, file };
