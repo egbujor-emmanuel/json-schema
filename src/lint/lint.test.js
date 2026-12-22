@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -296,7 +296,7 @@ describe("lint", () => {
     let directory;
 
     beforeAll(async () => {
-      directory = await mkdtemp(join(tmpdir(), "json-schema-"));
+      directory = await mkdtemp(join(await realpath(tmpdir()), "json-schema-"));
     });
 
     afterAll(async () => {
