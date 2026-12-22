@@ -1697,7 +1697,7 @@ describe("Validator", () => {
       const restored = restore(jsonSchema, serialized, { uri: moved });
       expect(restored.uri).to.equal(`${moved}#`);
       const result = validatorFor(restored, { output: BASIC })({ foo: "x" });
-      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`moved/${otherName}#/type`]);
+      expect(result.errors.map((error) => /** @type ValidationError */ (error).absoluteKeywordLocation)).to.eql([`${join("moved", otherName).replaceAll(sep, "/")}#/type`]);
     });
 
     test("without where it is, its URIs stay relative", async () => {
